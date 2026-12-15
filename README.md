@@ -60,7 +60,7 @@ npx mcp-google-analytics
 
 ### 1. Service account key
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), enable **Google Analytics Data API**.
+1. In [Google Cloud Console](https://console.cloud.google.com/), enable **Google Analytics Data API** (reports) and **Google Analytics Admin API** (account/property discovery, data streams, custom dimensions, key events).
 2. IAM & Admin → Service Accounts → Create. Download a JSON key.
 3. In GA4: Admin → Property Access Management → add the service account email as **Viewer**.
 
@@ -116,6 +116,34 @@ Acme property and the Globex property             and again with propertyId "222
 ```
 
 `propertyId` accepts both `123456789` and `properties/123456789`. Event sending (Measurement Protocol) remains tied to the configured `GA_MEASUREMENT_ID`/`GA_API_SECRET`, since each data stream has its own secret.
+
+## 🤖 Integration with Claude Code
+
+One command registers the server for every project on your machine (`--scope user`):
+
+```bash
+claude mcp add --scope user \
+  --env GA_SERVICE_ACCOUNT_JSON=$HOME/.config/ga/service-account.json \
+  --transport stdio google-analytics \
+  -- npx -y mcp-google-analytics
+```
+
+- Keep the key somewhere stable, e.g. `~/.config/ga/service-account.json` (`chmod 600` it), and never commit it.
+- Leaving out `GA_PROPERTY_ID` turns on [multi-property mode](#-multi-property-mode-agencies): one setup for all your clients. To pin a default property, add `--env GA_PROPERTY_ID=123456789`.
+- To also send events, add `--env GA_MEASUREMENT_ID=G-XXXXXXXXXX --env GA_API_SECRET=your-api-secret` (one pair per data stream).
+- Keep another option (here `--transport stdio`) between `--env` and the server name, and keep the `--` before `npx`: everything after it is passed to the server untouched.
+- Use `--scope project` instead to share the config with your team through a `.mcp.json` file in the repo (without the key itself).
+
+Check that it connected:
+
+```bash
+claude mcp list            # google-analytics should show ✔ Connected
+claude mcp get google-analytics
+```
+
+Inside Claude Code, `/mcp` shows the server and its tools. Then just ask: *“List my GA4 properties and compare last week's active users between the two biggest.”*
+
+To change a value, remove and add it again: `claude mcp remove google-analytics -s user`.
 
 ## 🔌 Integration with Claude Desktop
 
